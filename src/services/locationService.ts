@@ -15,13 +15,19 @@ export class LocationService {
         accuracy: Location.Accuracy.High,
       });
 
-      // Reverse geocode to get address
-      const address = await Location.reverseGeocodeAsync({
-        latitude: location.coords.latitude,
-        longitude: location.coords.longitude,
-      });
+      // Reverse geocode to get address (not available on web without a
+      // geocoding API key, so fall back to coordinates only)
+      let address: Location.LocationGeocodedAddress[] = [];
+      try {
+        address = await Location.reverseGeocodeAsync({
+          latitude: location.coords.latitude,
+          longitude: location.coords.longitude,
+        });
+      } catch (geocodeError) {
+        console.warn('Reverse geocoding unavailable:', geocodeError);
+      }
 
-      const addressInfo = address[0];
+      const addressInfo: Partial<Location.LocationGeocodedAddress> = address[0] || {};
       
       return {
         latitude: location.coords.latitude,

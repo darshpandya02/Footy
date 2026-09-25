@@ -2,6 +2,20 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AuthContextType, User, RegisterData } from '../types';
 import { STORAGE_KEYS } from '../constants';
+import { DEMO_MODE } from '../services/apiService';
+
+// Demo mode (no backend): sign in locally so the app can be explored with sample data.
+const createDemoSession = (email: string, name?: string, profileType: User['profileType'] = 'Player') => ({
+  token: 'demo-token',
+  user: {
+    id: 'demo-user',
+    email,
+    name: name || email.split('@')[0] || 'Demo Player',
+    profileType,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  } as User,
+});
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -34,6 +48,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       setLoading(true);
       
+      if (DEMO_MODE) {
+        const session = createDemoSession(email);
+        await AsyncStorage.setItem(STORAGE_KEYS.USER_DATA, JSON.stringify(session.user));
+        await AsyncStorage.setItem(STORAGE_KEYS.USER_TOKEN, session.token);
+        setUser(session.user);
+        return;
+      }
+
       // Simulate API call - replace with actual authentication
       const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000'}/auth/login`, {
         method: 'POST',
@@ -66,6 +88,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       setLoading(true);
       
+      if (DEMO_MODE) {
+        const session = createDemoSession(userData.email, userData.name, userData.profileType);
+        await AsyncStorage.setItem(STORAGE_KEYS.USER_DATA, JSON.stringify(session.user));
+        await AsyncStorage.setItem(STORAGE_KEYS.USER_TOKEN, session.token);
+        setUser(session.user);
+        return;
+      }
+
       // Simulate API call - replace with actual registration
       const response = await fetch(`${process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000'}/auth/register`, {
         method: 'POST',
